@@ -38,12 +38,17 @@ class FiltersPartial implements Filter
         $databaseDriver = $this->getDatabaseDriver($query);
 
         if (is_array($value)) {
-            $query->where(function (Builder $query) use ($value, $wrappedProperty, $databaseDriver) {
-                foreach ($value as $partialValue) {
-                    [$sql, $bindings] = $this->getWhereRawParameters($partialValue, $wrappedProperty, $databaseDriver);
-                    $query->orWhereRaw($sql, $bindings);
-                }
-            });
+            $sqlParts = [];
+            $allBindings = [];
+
+            foreach ($value as $partialValue) {
+                [$sql, $bindings] = $this->getWhereRawParameters($partialValue, $wrappedProperty, $databaseDriver);
+                $sqlParts[] = $sql;
+                array_push($allBindings, ...$bindings);
+            }
+
+            // A single whereRaw call: Laravel re-casts all bindings on every whereRaw call, which made one call per value quadratic.
+            $query->whereRaw('('.implode(' or ', $sqlParts).')', $allBindings);
 
             return;
         }
