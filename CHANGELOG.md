@@ -2,6 +2,18 @@
 
 All notable changes to `laravel-query-builder` will be documented in this file
 
+## 7.3.10 - 2026-12-03
+
+### Fixed
+
+- Build partial, begins-with and ends-with filters with many values in linear time. Each value used to add its own `orWhereRaw` call, and Laravel re-casts all accumulated bindings on every call, so a single request with a long comma-separated filter value could keep a PHP worker busy for many seconds. The generated SQL and bindings are unchanged.
+
+Thanks to Mohamed Irfan (@irfanm96) for responsibly reporting this, in #1078.
+
+PHP and Laravel requirements are unchanged.
+
+**Full Changelog**: https://github.com/spatie/laravel-query-builder/compare/7.3.9...7.3.10
+
 ## 7.3.9 - 2026-11-13
 
 ### Fixed
