@@ -181,6 +181,23 @@ it('can filter results based on the existence of a property in an array', functi
     expect($results->pluck('id')->all())->toEqual([1, 2]);
 });
 
+it('builds a partial filter with many values in linear time', function () {
+    $value = implode(',', array_map(fn (int $i) => "value{$i}", range(1, 20000)));
+
+    $start = hrtime(true);
+
+    $query = createQueryFromFilterRequest(['name' => $value])
+        ->allowedFilters('name')
+        ->where('id', '>', 0);
+
+    $elapsedSeconds = (hrtime(true) - $start) / 1e9;
+
+    expect($query->getBindings())->toHaveCount(20001)
+        ->and($query->getBindings()[19999])->toBe('%value20000%')
+        ->and($query->getBindings()[20000])->toBe(0)
+        ->and($elapsedSeconds)->toBeLessThan(2);
+});
+
 it('ignores empty values in an array partial filter', function () {
     $results = createQueryFromFilterRequest([
         'id' => '2,',
