@@ -1,7 +1,11 @@
 <?php
 
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\Request;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\Enums\FilterOperator;
+use Spatie\QueryBuilder\QueryBuilder;
+use Spatie\QueryBuilder\Tests\TestClasses\Models\RelatedModel;
 use Spatie\QueryBuilder\Tests\TestClasses\Models\TestModel;
 
 beforeEach(function () {
@@ -128,3 +132,31 @@ it('can disable operator filtering based on related model properties', function 
 
     expect($sql)->toContain('`relatedModels`.`name` = ?');
 });
+
+it('can apply the same related model filter instance to more than one query', function (AllowedFilter $filter) {
+    $model = new class extends TestModel
+    {
+        protected $table = 'test_models';
+
+        public function related_models(): HasMany
+        {
+            return $this->hasMany(RelatedModel::class, 'test_model_id');
+        }
+    };
+
+    $this->models->first()->relatedModels()->update(['name' => 'Reused filter value']);
+
+    $request = new Request([
+        'filter' => ['related_models.name' => 'Reused filter value'],
+    ]);
+
+    $firstResults = QueryBuilder::for($model::query(), $request)->allowedFilters($filter)->get();
+    $secondResults = QueryBuilder::for($model::query(), $request)->allowedFilters($filter)->get();
+
+    expect($firstResults->pluck('id')->all())->toEqual([$this->models->first()->id]);
+    expect($secondResults->pluck('id')->all())->toEqual([$this->models->first()->id]);
+})->with([
+    'exact' => fn () => AllowedFilter::exact('related_models.name'),
+    'partial' => fn () => AllowedFilter::partial('related_models.name'),
+    'operator' => fn () => AllowedFilter::operator('related_models.name', FilterOperator::EQUAL),
+]);
