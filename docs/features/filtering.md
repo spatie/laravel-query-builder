@@ -549,7 +549,7 @@ For boolean scopes or other type-specific filters, prefer registering them as se
 
 ### Disabling groups and their members
 
-Call `disable()` on a group to disable its request name and skip its default. To disable individual members, call `disable()` on those members. The group applies its original AND or OR logic to the remaining enabled members. A group with no enabled members is treated as disabled, including when all of its nested groups are disabled.
+Call `disable()` on a group to disable its request name and skip its default. A group with no enabled members is treated as disabled, including when all of its nested groups are disabled.
 
 ### Validation
 
