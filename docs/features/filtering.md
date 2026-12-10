@@ -37,6 +37,20 @@ By passing column name strings to `allowedFilters`, **partial** filters are auto
 
 Finally, when trying to filter on properties that have not been allowed using `allowedFilters()` an `InvalidFilterQuery` exception will be thrown along with a list of allowed filters.
 
+## Conditionally disabling filters
+
+Filters are enabled by default. Call `disable()` to disable a filter or pass a boolean condition. Call `disable(false)` to clear the disabled flag.
+
+```php
+$users = QueryBuilder::for(User::class)
+    ->allowedFilters(
+        'name',
+        AllowedFilter::exact('email')->disable($request->user()->cannot('filter-by-email')),
+    )
+    ->get();
+```
+
+A disabled filter behaves like an unregistered filter. Its default value is skipped and its name or alias is omitted from the allowed filters listed in `InvalidFilterQuery`.
 
 ## Disable InvalidFilterQuery exception
 
@@ -261,7 +275,7 @@ QueryBuilder::for(User::class)
 
 ## Trashed filters
 
-When using Laravel's [soft delete feature](https://laravel.com/docs/master/eloquent#querying-soft-deleted-models) you can use the `AllowedFilter::trashed()` filter to query these models. 
+When using Laravel's [soft delete feature](https://laravel.com/docs/master/eloquent#querying-soft-deleted-models) you can use the `AllowedFilter::trashed()` filter to query these models.
 
 The `FiltersTrashed` filter responds to particular values:
 
@@ -282,7 +296,7 @@ QueryBuilder::for(Booking::class)
 
 ## Callback filters
 
-If you want to define a tiny custom filter, you can use a callback filter. Using `AllowedFilter::callback(string $name, callable $filter)` you can specify a callable that will be executed when the filter is requested. 
+If you want to define a tiny custom filter, you can use a callback filter. Using `AllowedFilter::callback(string $name, callable $filter)` you can specify a callable that will be executed when the filter is requested.
 
 The filter callback will receive the following parameters: `Builder $query, mixed $value, string $name`. You can modify the `Builder` object to add your own query constraints.
 
@@ -405,7 +419,7 @@ QueryBuilder::for(User::class)
 ## Default Filter Values
 
  You can specify a default value for a filter if a value for the filter was not present on the request. This is especially useful for boolean filters.
- 
+
 ```php
 QueryBuilder::for(User::class)
     ->allowedFilters(
@@ -532,6 +546,10 @@ AllowedFilter::groupOr('q', [
 
 The same raw filter value is passed to every member; the caller must ensure it's meaningful for each filter type.
 For boolean scopes or other type-specific filters, prefer registering them as separate top-level filters instead.
+
+### Disabling groups and their members
+
+Call `disable()` on a group to disable its request name and skip its default. To disable individual members, call `disable()` on those members. The group applies its original AND or OR logic to the remaining enabled members. A group with no enabled members is treated as disabled, including when all of its nested groups are disabled.
 
 ### Validation
 

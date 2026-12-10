@@ -3,6 +3,7 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\Exceptions\InvalidFilterQuery;
 use Spatie\QueryBuilder\Filters\Filter;
 use Spatie\QueryBuilder\Filters\FiltersGroup;
 use Spatie\QueryBuilder\QueryBuilder;
@@ -130,6 +131,42 @@ it('integrates with QueryBuilder via AllowedFilter::groupAnd', function () {
 
     expect($results->pluck('id')->all())->toEqual([$shouldMatch->id]);
 });
+
+it('skips disabled members of a filter group', function (string $factory) {
+    $match = TestModel::factory()->create(['name' => 'match', 'full_name' => 'other']);
+    TestModel::factory()->create(['name' => 'other', 'full_name' => 'match']);
+
+    $group = AllowedFilter::{$factory}('q', [
+        AllowedFilter::exact('name'),
+        AllowedFilter::exact('full_name')->disable(),
+    ]);
+
+    $results = createQueryFromFilterRequest(['q' => 'match'])->allowedFilters($group)->get();
+
+    expect($results->modelKeys())->toBe([$match->id]);
+})->with(['groupOr', 'groupAnd']);
+
+it('treats an unavailable group like an unregistered filter', function (bool $disableGroup) {
+    TestModel::factory()->create(['name' => 'other']);
+
+    $group = AllowedFilter::groupOr('q', [
+        AllowedFilter::groupAnd('nested', [
+            AllowedFilter::exact('name')->disable(! $disableGroup),
+        ]),
+    ])->disable($disableGroup)->default('match');
+
+    expect($group->isDisabled())->toBeTrue()
+        ->and(createQueryFromFilterRequest([])->allowedFilters($group)->count())->toBe(1)
+        ->and(fn () => createQueryFromFilterRequest(['q' => 'match'])->allowedFilters($group))
+        ->toThrow(InvalidFilterQuery::class, 'Allowed filter(s) are ``.');
+
+    config(['query-builder.disable_invalid_filter_query_exception' => true]);
+
+    expect(createQueryFromFilterRequest(['q' => 'match'])->allowedFilters($group)->count())->toBe(1);
+})->with([
+    'explicitly disabled' => [true],
+    'all nested members disabled' => [false],
+]);
 
 it('skips the group entirely when the shorthand filter is absent from the URL', function () {
     TestModel::factory()->count(3)->create();

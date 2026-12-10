@@ -587,6 +587,63 @@ it('does not throw invalid filter exception when disable in config', function ()
     expect(true)->toBeTrue();
 });
 
+it('rejects a disabled filter alias and omits it from the allowed filters', function () {
+    try {
+        createQueryFromFilterRequest(['name' => 'John', 'pay' => '100'])
+            ->allowedFilters(AllowedFilter::exact('pay', 'salary')->disable(), 'name');
+
+        $this->fail('Expected an invalid filter query exception.');
+    } catch (InvalidFilterQuery $exception) {
+        expect($exception->unknownFilters->values()->all())->toBe(['pay'])
+            ->and($exception->allowedFilters->all())->toBe(['name']);
+    }
+});
+
+it('ignores a requested disabled filter when invalid filter exceptions are disabled', function () {
+    config(['query-builder.disable_invalid_filter_query_exception' => true]);
+
+    $match = TestModel::factory()->create(['name' => 'John', 'salary' => 200]);
+    TestModel::factory()->create(['name' => 'Jane', 'salary' => 100]);
+
+    $results = createQueryFromFilterRequest(['name' => 'John', 'salary' => '100'])
+        ->allowedFilters(AllowedFilter::exact('salary')->disable(), 'name')
+        ->get();
+
+    expect($results->modelKeys())->toBe([$match->id]);
+});
+
+it('applies a filter only when its disabling condition is false', function (bool $disabled) {
+    $match = TestModel::factory()->create(['name' => 'John']);
+    TestModel::factory()->create(['name' => 'Jane']);
+
+    $filter = AllowedFilter::exact('name')->disable($disabled);
+    $query = createQueryFromFilterRequest(['name' => 'John']);
+
+    expect($filter->isDisabled())->toBe($disabled);
+
+    if ($disabled) {
+        expect(fn () => $query->allowedFilters($filter))->toThrow(InvalidFilterQuery::class);
+
+        return;
+    }
+
+    expect($query->allowedFilters($filter)->get()->modelKeys())->toBe([$match->id]);
+})->with([true, false]);
+
+it('skips the default of an unrequested disabled filter and restores it when re-enabled', function () {
+    $match = TestModel::factory()->create(['name' => 'John']);
+    $modelCount = TestModel::count();
+
+    $filter = AllowedFilter::exact('name')->default('John');
+
+    expect($filter->isDisabled())->toBeFalse()
+        ->and($filter->disable())->toBe($filter)
+        ->and(createQueryFromFilterRequest([])->allowedFilters($filter)->count())->toBe($modelCount)
+        ->and($filter->disable(false))->toBe($filter)
+        ->and($filter->isDisabled())->toBeFalse()
+        ->and(createQueryFromFilterRequest([])->allowedFilters($filter)->get()->modelKeys())->toBe([$match->id]);
+});
+
 it('can create a custom filter with an instantiated filter', function () {
     $customFilter = new class('test1') implements CustomFilter
     {
