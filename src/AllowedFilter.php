@@ -35,6 +35,8 @@ class AllowedFilter
 
     protected bool $nullable = false;
 
+    protected bool $disabled = false;
+
     protected ?string $arrayValueDelimiter = null;
 
     /**
@@ -185,6 +187,19 @@ class AllowedFilter
     public function isForFilter(string $filterName): bool
     {
         return $this->name === $filterName;
+    }
+
+    public function disable(bool $disabled = true): static
+    {
+        $this->disabled = $disabled;
+
+        return $this;
+    }
+
+    public function isDisabled(): bool
+    {
+        return $this->disabled
+            || ($this->filterClass instanceof FiltersGroup && ! $this->filterClass->hasEnabledMembers());
     }
 
     public function ignore(mixed ...$values): static

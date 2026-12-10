@@ -19,7 +19,7 @@ trait FiltersQuery
             }
 
             return AllowedFilter::partial($filter);
-        });
+        })->reject(fn (AllowedFilter $filter) => $filter->isDisabled())->values();
 
         $this->ensureAllFiltersExist();
 

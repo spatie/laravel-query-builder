@@ -41,10 +41,19 @@ class FiltersGroup implements Filter
         $this->members = $members;
     }
 
+    public function hasEnabledMembers(): bool
+    {
+        return array_any($this->members, fn (AllowedFilter $member) => ! $member->isDisabled());
+    }
+
     public function __invoke(Builder $query, mixed $value, string $property): void
     {
         $query->where(function (Builder $sub) use ($value) {
             foreach ($this->members as $member) {
+                if ($member->isDisabled()) {
+                    continue;
+                }
+
                 if ($this->conjunction === 'or') {
                     $sub->orWhere(fn (Builder $inner) => $member->applyTo($inner, $value));
 
