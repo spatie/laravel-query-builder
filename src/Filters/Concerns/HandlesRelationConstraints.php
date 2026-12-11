@@ -56,7 +56,11 @@ trait HandlesRelationConstraints
             /** @var Builder<TModel> $relationQuery */
             $this->relationConstraints[] = $property = $relationQuery->qualifyColumn($property);
 
-            $this->__invoke($relationQuery, $value, $property);
+            try {
+                $this->__invoke($relationQuery, $value, $property);
+            } finally {
+                array_pop($this->relationConstraints);
+            }
         });
     }
 }

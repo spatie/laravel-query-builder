@@ -1,7 +1,11 @@
 <?php
 
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\Request;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\Enums\FilterOperator;
+use Spatie\QueryBuilder\QueryBuilder;
+use Spatie\QueryBuilder\Tests\TestClasses\Models\RelatedModel;
 use Spatie\QueryBuilder\Tests\TestClasses\Models\TestModel;
 
 beforeEach(function () {
@@ -12,6 +16,16 @@ beforeEach(function () {
             ->relatedModels()->create(['name' => $model->name])
             ->nestedRelatedModels()->create(['name' => 'test'.$index]);
     });
+
+    $this->relationFilterModel = new class extends TestModel
+    {
+        protected $table = 'test_models';
+
+        public function related_models(): HasMany
+        {
+            return $this->hasMany(RelatedModel::class, 'test_model_id');
+        }
+    };
 });
 
 it('can filter related model property', function () {
@@ -127,4 +141,49 @@ it('can disable operator filtering based on related model properties', function 
         ->toSql();
 
     expect($sql)->toContain('`relatedModels`.`name` = ?');
+});
+
+it('can reuse related model filters without changing their SQL or results', function (string $type, string $property, string $value) {
+    $filter = $type === 'operator'
+        ? AllowedFilter::operator($property, FilterOperator::EQUAL, str_contains($value, ',') ? 'or' : 'and')
+        : AllowedFilter::{$type}($property);
+
+    $this->models->first()->relatedModels()->first()->nestedRelatedModels()->update(['name' => 'Reused filter value']);
+    $this->models->first()->relatedModels()->update(['name' => 'Reused filter value']);
+
+    $request = new Request([
+        'filter' => [$property => $value],
+    ]);
+
+    $firstQuery = QueryBuilder::for($this->relationFilterModel::query(), $request)->allowedFilters($filter);
+    $secondQuery = QueryBuilder::for($this->relationFilterModel::query(), $request)->allowedFilters($filter);
+    $repeatedQuery = QueryBuilder::for($this->relationFilterModel::query(), $request)->allowedFilters($filter, $filter);
+
+    expect($secondQuery->toSql())->toBe($firstQuery->toSql());
+    expect($secondQuery->getBindings())->toBe($firstQuery->getBindings());
+    expect($firstQuery->get()->pluck('id')->all())->toEqual([$this->models->first()->id]);
+    expect($secondQuery->get()->pluck('id')->all())->toEqual([$this->models->first()->id]);
+    expect($repeatedQuery->get()->pluck('id')->all())->toEqual([$this->models->first()->id]);
+})->with([
+    'exact', 'partial', 'operator', 'beginsWith', 'endsWith',
+])->with([
+    'related_models.name',
+    'related_models.nestedRelatedModels.name',
+])->with([
+    'Reused filter value',
+    'Reused filter value,Another value',
+]);
+
+it('can reuse a related model filter after it throws', function () {
+    $filter = AllowedFilter::operator('related_models.name', FilterOperator::GREATER_THAN)->nullable();
+
+    $invalidRequest = new Request(['filter' => ['related_models.name' => null]]);
+
+    expect(fn () => QueryBuilder::for($this->relationFilterModel::query(), $invalidRequest)->allowedFilters($filter))
+        ->toThrow(InvalidArgumentException::class, 'Illegal operator and value combination.');
+
+    $request = new Request(['filter' => ['related_models.name' => '']]);
+    $query = QueryBuilder::for($this->relationFilterModel::query(), $request)->allowedFilters($filter);
+
+    expect($query->get()->pluck('id')->all())->toEqual($this->models->pluck('id')->all());
 });
