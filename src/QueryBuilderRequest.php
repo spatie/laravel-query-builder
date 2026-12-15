@@ -63,7 +63,7 @@ class QueryBuilderRequest extends Request
     }
 
     /**
-     * @return Collection<array-key, array<array-key, string>>
+     * @return Collection<string, non-empty-array<array-key, string>>
      */
     public function fields(): Collection
     {
