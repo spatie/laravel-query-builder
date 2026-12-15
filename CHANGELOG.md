@@ -2,6 +2,24 @@
 
 All notable changes to `laravel-query-builder` will be documented in this file
 
+## 7.3.11 - 2026-12-15
+
+### Fixed
+
+- Prevent invalid queries when the same relation filter instance is used more than once. This applies to exact, partial, operator, begins-with, and ends-with filters.
+- Clear relation-filter state when filtering throws, so the filter can safely be reused afterward. Existing SQL and bindings are unchanged for unaffected queries.
+- Add regression coverage for nested relations, repeated filters, scalar and array values, and reuse after an exception.
+
+### Maintenance
+
+- Correct the PHPDoc return type of `QueryBuilderRequest::fields()` for PHPStan. Runtime behavior is unchanged.
+
+Thanks to Levon Oganesian (@manch1915) for the fix in #1079.
+
+PHP and Laravel requirements and public APIs are unchanged.
+
+**Full Changelog**: https://github.com/spatie/laravel-query-builder/compare/7.3.10...7.3.11
+
 ## 7.3.10 - 2026-12-03
 
 ### Fixed
@@ -125,8 +143,8 @@ PHP and Laravel support requirements are unchanged.
 
 ### What's Changed
 
-* Bump actions/checkout from 5 to 6 by @dependabot[bot] in https://github.com/spatie/laravel-query-builder/pull/1061
-* Bump actions/checkout from 6 to 7 by @dependabot[bot] in https://github.com/spatie/laravel-query-builder/pull/1063
+* Bump actions/checkout from 5 to 6 by @dependabot\[bot\] in https://github.com/spatie/laravel-query-builder/pull/1061
+* Bump actions/checkout from 6 to 7 by @dependabot\[bot\] in https://github.com/spatie/laravel-query-builder/pull/1063
 * Make PHPStan level 6 pass without a baseline by @freekmurze in https://github.com/spatie/laravel-query-builder/pull/1066
 
 **Full Changelog**: https://github.com/spatie/laravel-query-builder/compare/7.3.0...7.3.1
@@ -135,7 +153,7 @@ PHP and Laravel support requirements are unchanged.
 
 ### What's Changed
 
-* Bump dependabot/fetch-metadata from 3.0.0 to 3.1.0 by @dependabot[bot] in https://github.com/spatie/laravel-query-builder/pull/1058
+* Bump dependabot/fetch-metadata from 3.0.0 to 3.1.0 by @dependabot\[bot\] in https://github.com/spatie/laravel-query-builder/pull/1058
 * docs: add Angular front-end implementation by @AndreaAlhena in https://github.com/spatie/laravel-query-builder/pull/1059
 * feat: filter groups (OR/AND conjunction) — JSON:API Fancy Filters by @taskinbirtan in https://github.com/spatie/laravel-query-builder/pull/1060
 
@@ -215,7 +233,7 @@ Add Laravel 13 support
 * Update README.md to reference v6 documentation pages by @cezar-popa in https://github.com/spatie/laravel-query-builder/pull/1033
 * Compatibility of Laravel 12 scopes with model binding by @lorenzolosa in https://github.com/spatie/laravel-query-builder/pull/1036
 * fix typo in docs by @lorenzolosa in https://github.com/spatie/laravel-query-builder/pull/1035
-* Bump actions/checkout from 5 to 6 by @dependabot[bot] in https://github.com/spatie/laravel-query-builder/pull/1030
+* Bump actions/checkout from 5 to 6 by @dependabot\[bot\] in https://github.com/spatie/laravel-query-builder/pull/1030
 * fix: use instanceof for relation detection by @zigzagdev in https://github.com/spatie/laravel-query-builder/pull/1027
 
 ### New Contributors
@@ -230,11 +248,11 @@ Add Laravel 13 support
 
 * Update reference to Laravel Pagination docs by @timmch in https://github.com/spatie/laravel-query-builder/pull/1015
 * Update documentation in the config by @alexkart in https://github.com/spatie/laravel-query-builder/pull/1017
-* Bump actions/checkout from 4 to 5 by @dependabot[bot] in https://github.com/spatie/laravel-query-builder/pull/1016
+* Bump actions/checkout from 4 to 5 by @dependabot\[bot\] in https://github.com/spatie/laravel-query-builder/pull/1016
 * Update issue template by @AlexVanderbist in https://github.com/spatie/laravel-query-builder/pull/1018
 * Test against php 8.5 by @sergiy-petrov in https://github.com/spatie/laravel-query-builder/pull/1020
 * Fix using convert_relation_table_name_strategy of "none" by @wrurik in https://github.com/spatie/laravel-query-builder/pull/1023
-* Bump stefanzweifel/git-auto-commit-action from 6 to 7 by @dependabot[bot] in https://github.com/spatie/laravel-query-builder/pull/1022
+* Bump stefanzweifel/git-auto-commit-action from 6 to 7 by @dependabot\[bot\] in https://github.com/spatie/laravel-query-builder/pull/1022
 
 ### New Contributors
 
@@ -272,10 +290,10 @@ Add Laravel 13 support
 ### What's Changed
 
 * update some links so point to v6 docs by @KnudH in https://github.com/spatie/laravel-query-builder/pull/1004
-* Bump dependabot/fetch-metadata from 2.3.0 to 2.4.0 by @dependabot[bot] in https://github.com/spatie/laravel-query-builder/pull/1006
+* Bump dependabot/fetch-metadata from 2.3.0 to 2.4.0 by @dependabot\[bot\] in https://github.com/spatie/laravel-query-builder/pull/1006
 * Docs: clarify selecting fields for included relations by @amyavari in https://github.com/spatie/laravel-query-builder/pull/1008
 * Add larastan and fix static analysis issue by @alexkart in https://github.com/spatie/laravel-query-builder/pull/1003
-* Bump stefanzweifel/git-auto-commit-action from 5 to 6 by @dependabot[bot] in https://github.com/spatie/laravel-query-builder/pull/1009
+* Bump stefanzweifel/git-auto-commit-action from 5 to 6 by @dependabot\[bot\] in https://github.com/spatie/laravel-query-builder/pull/1009
 * Allow nested filters by @bambamboole in https://github.com/spatie/laravel-query-builder/pull/1010
 
 ### New Contributors
@@ -368,7 +386,7 @@ Add Laravel 13 support
 
 ### What's Changed
 
-* [FEAT] add filter by operator by @AbdelrahmanBl in https://github.com/spatie/laravel-query-builder/pull/940
+* \[FEAT\] add filter by operator by @AbdelrahmanBl in https://github.com/spatie/laravel-query-builder/pull/940
 * Add documentation for the operator filter by @AlexVanderbist in https://github.com/spatie/laravel-query-builder/pull/974
 
 ### New Contributors
@@ -385,7 +403,7 @@ Add Laravel 13 support
 * Add issue #175 link in selecting-fields.md by @alipadron in https://github.com/spatie/laravel-query-builder/pull/951
 * Update filtering.md by @justinkekeocha in https://github.com/spatie/laravel-query-builder/pull/954
 * Bump dependabot/fetch-metadata from 2.1.0 to 2.2.0 by @dependabot in https://github.com/spatie/laravel-query-builder/pull/955
-* [DOCS] Update Frontend implementation with a new one by @cgarciagarcia in https://github.com/spatie/laravel-query-builder/pull/961
+* \[DOCS\] Update Frontend implementation with a new one by @cgarciagarcia in https://github.com/spatie/laravel-query-builder/pull/961
 * Update Documentation for php markdown by @chengkangzai in https://github.com/spatie/laravel-query-builder/pull/969
 * AllowedFilter should return static rather than self by @kosarinin in https://github.com/spatie/laravel-query-builder/pull/964
 
@@ -442,7 +460,7 @@ Add Laravel 13 support
 
 ### What's Changed
 
-* [Docs] Update config file content by @shdehnavi in https://github.com/spatie/laravel-query-builder/pull/918
+* \[Docs\] Update config file content by @shdehnavi in https://github.com/spatie/laravel-query-builder/pull/918
 * Bump: Deprecating Laravel 9 and PHP 8.1, adding Laravel 11 support by @JustSteveKing in https://github.com/spatie/laravel-query-builder/pull/922
 
 ### New Contributors
@@ -603,7 +621,7 @@ Add Laravel 13 support
 
 - Fixed: Some links in the documentation for v5 pointing to v2 pages by @hameedraha in https://github.com/spatie/laravel-query-builder/pull/757
 - static return type when returning $this by @lorenzolosa in https://github.com/spatie/laravel-query-builder/pull/775
-- [PHP 8.2] Fix `${var}` string interpolation deprecation by @Ayesh in https://github.com/spatie/laravel-query-builder/pull/779
+- \[PHP 8.2\] Fix `${var}` string interpolation deprecation by @Ayesh in https://github.com/spatie/laravel-query-builder/pull/779
 - Fix grammar by @clouder in https://github.com/spatie/laravel-query-builder/pull/784
 - Add Inertia.js Tables for Laravel Query Builder by @fabianpnke in https://github.com/spatie/laravel-query-builder/pull/790
 - Fix Laravel 9 PHPStan generic check for  `__invoke()` method of Filter by @kayw-geek in https://github.com/spatie/laravel-query-builder/pull/781
