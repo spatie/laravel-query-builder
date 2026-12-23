@@ -2,6 +2,7 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Spatie\QueryBuilder\AllowedInclude;
 use Spatie\QueryBuilder\Exceptions\InvalidFieldQuery;
 use Spatie\QueryBuilder\Exceptions\UnknownIncludedFieldsQuery;
 use Spatie\QueryBuilder\QueryBuilder;
@@ -471,18 +472,12 @@ it('wont use sketchy field requests', function () {
     $this->assertQueryLogDoesntContain('--injection');
 });
 
-// Helpers
-function createQueryFromFieldRequest(array|string $fields = []): QueryBuilder
-{
-    $request = new Request([
-        'fields' => $fields,
-    ]);
-
-    return QueryBuilder::for(TestModel::class, $request);
-}
-
-it('selects requested fields from nested includes using the configured naming strategy', function (?string $strategy, string $fieldTable) {
+it('selects requested fields from nested includes using the configured naming strategy', function (?string $strategy, string $fieldTable, bool $convertRelationNames = true, bool $aliased = false) {
     config(['query-builder.convert_relation_table_name_strategy' => $strategy]);
+    config(['query-builder.convert_relation_names_to_snake_case_plural' => $convertRelationNames]);
+
+    $parentFieldTable = $convertRelationNames ? 'related_models' : 'relatedModels';
+    $include = $aliased ? 'nested-alias' : 'relatedModels.nestedRelatedModels';
 
     $related = RelatedModel::create([
         'test_model_id' => $this->model->id,
@@ -491,16 +486,26 @@ it('selects requested fields from nested includes using the configured naming st
     $nested = $related->nestedRelatedModels()->create(['name' => 'nested related']);
 
     $request = new Request([
-        'fields' => [$fieldTable => 'id,related_model_id'],
-        'include' => ['relatedModels.nestedRelatedModels'],
+        'fields' => [
+            '_' => 'id,name',
+            $parentFieldTable => 'id,test_model_id',
+            $fieldTable => 'id,related_model_id',
+        ],
+        'include' => [$include],
     ]);
 
     $result = QueryBuilder::for(TestModel::class, $request)
-        ->allowedFields("{$fieldTable}.id", "{$fieldTable}.related_model_id")
-        ->allowedIncludes('relatedModels.nestedRelatedModels')
+        ->allowedFields('id', 'name', "{$parentFieldTable}.id", "{$parentFieldTable}.test_model_id", "{$fieldTable}.id", "{$fieldTable}.related_model_id")
+        ->allowedIncludes($aliased ? AllowedInclude::relationship($include, 'relatedModels.nestedRelatedModels') : $include)
         ->first();
 
-    expect($result->relatedModels->first()->nestedRelatedModels->first()->getAttributes())->toBe([
+    expect($result->getAttributes())->toBe([
+        'id' => $this->model->id,
+        'name' => $this->model->name,
+    ])->and($result->relatedModels->first()->getAttributes())->toBe([
+        'id' => $related->id,
+        'test_model_id' => $this->model->id,
+    ])->and($result->relatedModels->first()->nestedRelatedModels->first()->getAttributes())->toBe([
         'id' => $nested->id,
         'related_model_id' => $related->id,
     ]);
@@ -510,4 +515,19 @@ it('selects requested fields from nested includes using the configured naming st
     'unchanged table name' => ['none', 'nested_related_models'],
     'default relation path' => [null, 'related_models.nested_related_models'],
     'relation path with table resolution enabled' => ['camelCase', 'related_models.nested_related_models'],
+    'unconverted relation path' => [null, 'relatedModels.nestedRelatedModels', false],
+    'unconverted relation path with table resolution enabled' => ['snake_case', 'relatedModels.nestedRelatedModels', false],
+    'aliased snake case table' => ['snake_case', 'nested_related_models', true, true],
+    'aliased camel case table' => ['camelCase', 'nestedRelatedModels', true, true],
+    'aliased unchanged table name' => ['none', 'nested_related_models', true, true],
 ]);
+
+// Helpers
+function createQueryFromFieldRequest(array|string $fields = []): QueryBuilder
+{
+    $request = new Request([
+        'fields' => $fields,
+    ]);
+
+    return QueryBuilder::for(TestModel::class, $request);
+}
