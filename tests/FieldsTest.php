@@ -480,3 +480,34 @@ function createQueryFromFieldRequest(array|string $fields = []): QueryBuilder
 
     return QueryBuilder::for(TestModel::class, $request);
 }
+
+it('selects requested fields from nested includes using the configured naming strategy', function (?string $strategy, string $fieldTable) {
+    config(['query-builder.convert_relation_table_name_strategy' => $strategy]);
+
+    $related = RelatedModel::create([
+        'test_model_id' => $this->model->id,
+        'name' => 'related',
+    ]);
+    $nested = $related->nestedRelatedModels()->create(['name' => 'nested related']);
+
+    $request = new Request([
+        'fields' => [$fieldTable => 'id,related_model_id'],
+        'include' => ['relatedModels.nestedRelatedModels'],
+    ]);
+
+    $result = QueryBuilder::for(TestModel::class, $request)
+        ->allowedFields("{$fieldTable}.id", "{$fieldTable}.related_model_id")
+        ->allowedIncludes('relatedModels.nestedRelatedModels')
+        ->first();
+
+    expect($result->relatedModels->first()->nestedRelatedModels->first()->getAttributes())->toBe([
+        'id' => $nested->id,
+        'related_model_id' => $related->id,
+    ]);
+})->with([
+    'snake case table' => ['snake_case', 'nested_related_models'],
+    'camel case table' => ['camelCase', 'nestedRelatedModels'],
+    'unchanged table name' => ['none', 'nested_related_models'],
+    'default relation path' => [null, 'related_models.nested_related_models'],
+    'relation path with table resolution enabled' => ['camelCase', 'related_models.nested_related_models'],
+]);
