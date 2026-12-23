@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 /**
  * @consistent-constructor
  */
-class QueryBuilderRequest extends Request
+class QueryBuilderRequest extends Request implements QueryParameters
 {
     public static function fromRequest(Request $request): static
     {
