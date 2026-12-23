@@ -37,7 +37,12 @@ class IncludedRelationship implements IncludeInterface
 
                     if ($strategy !== null) {
                         try {
-                            $relatedModel = $query->getModel()->{$fullRelationName}()->getRelated();
+                            $relatedModel = $query->getModel();
+
+                            foreach ($relatedTables->slice(0, $key + 1) as $relationName) {
+                                $relatedModel = $relatedModel->{$relationName}()->getRelated();
+                            }
+
                             $tableName = $relatedModel->getTable();
                         } catch (Exception) {
                             $tableName = null;
