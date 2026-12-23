@@ -2,6 +2,19 @@
 
 All notable changes to `laravel-query-builder` will be documented in this file
 
+## 7.3.12 - 2026-12-23
+
+### Fixed
+
+- Apply sparse field selections addressed by the related model's table name to nested includes when `convert_relation_table_name_strategy` is enabled. This covers the `snake_case`, `camelCase`, and `none` strategies.
+- Keep aliased includes, relation-path field requests, and simultaneous root and parent field selections working. Add regression coverage for these cases, including disabled relation-name conversion.
+
+Thanks to @TosunDebug for the fix in #1082.
+
+PHP and Laravel requirements and public APIs are unchanged.
+
+**Full Changelog**: https://github.com/spatie/laravel-query-builder/compare/7.3.11...7.3.12
+
 ## 7.3.11 - 2026-12-15
 
 ### Fixed
