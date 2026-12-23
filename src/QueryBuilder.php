@@ -30,18 +30,20 @@ class QueryBuilder implements ArrayAccess
     use ForwardsCalls;
     use SortsQuery;
 
-    protected QueryBuilderRequest $request;
+    protected QueryParameters $request;
 
     /**
      * @param EloquentBuilder<TModel>|Relation<TModel, *, *> $subject
      */
     public function __construct(
         protected EloquentBuilder|Relation $subject,
-        ?Request $request = null,
+        Request|QueryParameters|null $request = null,
     ) {
-        $this->request = $request
-            ? QueryBuilderRequest::fromRequest($request)
-            : app(QueryBuilderRequest::class);
+        $this->request = match (true) {
+            $request instanceof QueryParameters => $request,
+            $request instanceof Request => QueryBuilderRequest::fromRequest($request),
+            default => app(QueryBuilderRequest::class),
+        };
     }
 
     /**
@@ -72,7 +74,7 @@ class QueryBuilder implements ArrayAccess
      */
     public static function for(
         EloquentBuilder|Relation|string $subject,
-        ?Request $request = null,
+        Request|QueryParameters|null $request = null,
     ): static {
         if (is_subclass_of($subject, Model::class)) {
             $subject = $subject::query();
