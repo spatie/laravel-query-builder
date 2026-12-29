@@ -5,6 +5,8 @@ weight: 4
 
 Sometimes you'll want to fetch only a couple fields to reduce the overall size of your SQL query. This can be done by specifying some fields using the `allowedFields` method and using the `fields` request query parameter. 
 
+If you're using Laravel's JSON:API resources, read [how to combine them with this package](https://spatie.be/docs/laravel-query-builder/v7/advanced-usage/json-api-resources) first.
+
 ## Basic usage
 
 The following example fetches only the users' `id` and `name`:

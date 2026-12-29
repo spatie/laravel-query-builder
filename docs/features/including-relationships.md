@@ -245,3 +245,5 @@ Relation/include names will be passed from request URL to the query directly. Th
 ## Eloquent API resources
 
 Once the relationships are included, we'd recommend including them in your response by using [Eloquent API resources and conditional relationships](https://laravel.com/docs/master/eloquent-resources#conditional-relationships).
+
+This package also works with Laravel's [JSON:API resources](https://spatie.be/docs/laravel-query-builder/v7/advanced-usage/json-api-resources).
