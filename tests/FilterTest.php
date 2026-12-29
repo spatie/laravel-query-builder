@@ -383,6 +383,31 @@ it('can filter results by belongs multiple with different internal name and nest
     expect($modelsResult)->toHaveCount(2);
 });
 
+it('can filter results by belongs to with a custom owner key', function () {
+    TestModel::create(['name' => 'John Test Doe']);
+    RelatedModel::create(['name' => 'John Test Doe', 'test_model_id' => 0]);
+    RelatedModel::create(['name' => 'Jane Test Doe', 'test_model_id' => 0]);
+
+    $modelsResult = createQueryFromFilterRequest(['testModelByName' => 'John Test Doe'], RelatedModel::class)
+        ->allowedFilters(AllowedFilter::belongsTo('testModelByName'))
+        ->get();
+
+    expect($modelsResult->pluck('name')->all())->toBe(['John Test Doe']);
+});
+
+it('can filter results by nested belongs to with a custom owner key', function () {
+    $relatedModel1 = RelatedModel::create(['name' => 'John Test Doe', 'test_model_id' => 0]);
+    NestedRelatedModel::create(['name' => 'John Nested Doe', 'related_model_id' => $relatedModel1->id]);
+    $relatedModel2 = RelatedModel::create(['name' => 'Jane Test Doe', 'test_model_id' => 0]);
+    NestedRelatedModel::create(['name' => 'Jane Nested Doe', 'related_model_id' => $relatedModel2->id]);
+
+    $modelsResult = createQueryFromFilterRequest(['test_filter' => 'John Test Doe'], NestedRelatedModel::class)
+        ->allowedFilters(AllowedFilter::belongsTo('test_filter', 'relatedModel.testModelByName'))
+        ->get();
+
+    expect($modelsResult->pluck('name')->all())->toBe(['John Nested Doe']);
+});
+
 it('throws an exception when trying to filter by belongs to with an inexistent relation', function ($relationName, $exceptionClass) {
     $this->expectException($exceptionClass);
 
