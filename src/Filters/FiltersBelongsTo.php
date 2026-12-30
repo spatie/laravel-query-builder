@@ -5,6 +5,7 @@ namespace Spatie\QueryBuilder\Filters;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\RelationNotFoundException;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Arr;
 
@@ -23,10 +24,11 @@ class FiltersBelongsTo implements Filter
         $relation = $propertyParts->pop();
         $relationParent = $propertyParts->implode('.');
         $relatedModel = $this->getRelatedModel($query->getModel(), $relation, $relationParent);
+        $ownerKeyName = $this->getOwnerKeyName($query->getModel(), $relation, $relationParent) ?? $relatedModel->getKeyName();
 
         $relatedCollection = $relatedModel->newCollection();
         array_walk($values, fn ($v) => $relatedCollection->add(
-            tap($relatedModel->newInstance(), fn ($m) => $m->setAttribute($m->getKeyName(), $v))
+            tap($relatedModel->newInstance(), fn ($m) => $m->setAttribute($ownerKeyName, $v))
         ));
 
         if ($relatedCollection->isEmpty()) {
@@ -49,6 +51,17 @@ class FiltersBelongsTo implements Filter
         }
 
         return $this->getRelatedModelFromRelation($modelParent, $relationName);
+    }
+
+    protected function getOwnerKeyName(Model $modelQuery, string $relationName, string $relationParent): ?string
+    {
+        $modelParent = $relationParent
+            ? $this->getModelFromRelation($modelQuery, $relationParent)
+            : $modelQuery;
+
+        $relationObject = $modelParent->$relationName();
+
+        return $relationObject instanceof BelongsTo ? $relationObject->getOwnerKeyName() : null;
     }
 
     protected function getRelatedModelFromRelation(Model $model, string $relationName): Model

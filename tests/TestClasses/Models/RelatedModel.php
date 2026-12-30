@@ -18,6 +18,11 @@ class RelatedModel extends Model
         return $this->belongsTo(TestModel::class);
     }
 
+    public function testModelByName(): BelongsTo
+    {
+        return $this->belongsTo(TestModel::class, 'name', 'name');
+    }
+
     public function nestedRelatedModels(): HasMany
     {
         return $this->hasMany(NestedRelatedModel::class);
