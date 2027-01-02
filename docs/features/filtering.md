@@ -122,6 +122,8 @@ $users = QueryBuilder::for(User::class)
 // $users will contain all users with a salary greater than 3000
 ```
 
+When `>`, `<`, `>=` or `<=` is passed without a value (e.g. `filter[salary]=>`), the filter is ignored.
+
 ## Exact or partial filters for related properties
 
 You can also add filters for a relationship property using the dot-notation: `AllowedFilter::exact('posts.title')`. This works for exact and partial filters. Under the hood we'll add a `whereHas` statement for the `posts` that filters for the given `title` property as well.
