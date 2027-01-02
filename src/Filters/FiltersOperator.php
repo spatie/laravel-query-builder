@@ -45,6 +45,10 @@ class FiltersOperator implements Filter
             $filterOperator = $this->getDynamicFilterOperator($value);
             $this->removeDynamicFilterOperatorFromValue($value, $filterOperator);
             if ($value === '') {
+                if (! in_array($filterOperator, [FilterOperator::EQUAL, FilterOperator::NOT_EQUAL], true)) {
+                    return;
+                }
+
                 $value = null;
             }
         } elseif ($this->filterOperator->isDynamic() && $value === null) {

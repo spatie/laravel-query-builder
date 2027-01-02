@@ -1359,6 +1359,33 @@ it('can filter with not-equal dynamic operator filter when value is empty after 
     expect($results->where('salary', 2000)->first()?->name)->toBe('John');
 });
 
+it('ignores a dynamic operator filter when a comparison operator has no value', function (string $operator) {
+    TestModel::create(['salary' => 1000]);
+    TestModel::create(['salary' => null]);
+
+    $results = createQueryFromFilterRequest([
+        'salary' => $operator,
+    ])
+        ->allowedFilters(AllowedFilter::operator('salary', FilterOperator::DYNAMIC))
+        ->get();
+
+    expect($results)->toHaveCount(TestModel::count());
+})->with(['>', '<', '>=', '<=']);
+
+it('ignores only the comparison operators without a value in a dynamic array operator filter', function () {
+    TestModel::create(['salary' => 1000]);
+    TestModel::create(['salary' => 2000]);
+
+    $results = createQueryFromFilterRequest([
+        'salary' => '>1000,<',
+    ])
+        ->allowedFilters(AllowedFilter::operator('salary', FilterOperator::DYNAMIC))
+        ->get();
+
+    expect($results)->toHaveCount(1);
+    expect($results->first()->salary)->toEqual(2000);
+});
+
 it('throws RelationNotFoundException when the relation method exists but does not return an Eloquent Relation', function () {
     $ModelWithNonRelationMethod = new class extends TestModel
     {
